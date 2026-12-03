@@ -6,6 +6,20 @@ using the local API of the Daikin **BRP072C** Wi-Fi adapter: no cloud account, n
 > **Personal and educational project.** Not affiliated with, endorsed or supported by Daikin Industries, Ltd.
 > See [USAGE_POLICY.md](USAGE_POLICY.md) and [LICENSE](LICENSE) before using it.
 
+<p align="center">
+  <img src="docs/screenshots/widget.png" alt="Home-screen widget with power, temperature, fan and preset buttons" width="480">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/control.png" alt="Control screen" width="260">
+  &nbsp;
+  <img src="docs/screenshots/energy.png" alt="Energy screen with daily and monthly charts" width="260">
+  &nbsp;
+  <img src="docs/screenshots/schedule.png" alt="Schedule screen with holiday mode" width="260">
+</p>
+
+**[⬇ Download the latest APK](https://github.com/samshadnc/daikin-wifi-widget/releases/latest)**
+
 ## Features
 
 **Home-screen widget**
