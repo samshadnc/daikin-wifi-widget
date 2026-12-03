@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -16,13 +18,31 @@ android {
         versionName = "1.0.0"
     }
 
+    // Release signing key, kept OUTSIDE the repository. Point DAIKIN_KEYSTORE (or ~/.config/daikin-control/
+    // keystore.properties) at a properties file with storeFile, storePassword, keyAlias, keyPassword.
+    // Without it (e.g. CI or other people's builds) the release build falls back to the local debug key.
+    val keystoreProps = listOfNotNull(
+        System.getenv("DAIKIN_KEYSTORE"),
+        "${System.getProperty("user.home")}/.config/daikin-control/keystore.properties",
+    ).map(::file).firstOrNull { it.isFile }?.let { f -> Properties().apply { f.inputStream().use(::load) } }
+
+    signingConfigs {
+        if (keystoreProps != null) {
+            create("release") {
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Personal sideloaded app: sign release with the local debug key.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

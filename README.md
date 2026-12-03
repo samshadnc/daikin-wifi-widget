@@ -56,7 +56,11 @@ adb install -r --user 0 app/build/outputs/apk/release/app-release.apk
 ```
 
 `--user 0` installs only to the main profile; without it, phones with a Work profile or Samsung's Dual Messenger
-get a second copy. The release build is signed with your local debug key, which is fine for personal installs.
+get a second copy.
+
+Release builds are signed with the key described by the properties file in `$DAIKIN_KEYSTORE` or
+`~/.config/daikin-control/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`).
+If neither exists, they fall back to your local debug key. Never commit a signing key.
 
 ## Command-line tool
 
