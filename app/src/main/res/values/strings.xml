@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Daikin Control</string>
+    <string name="widget_desc">Power, temperature and fan for your Daikin AC</string>
+</resources>

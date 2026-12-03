@@ -1,0 +1,20 @@
+# Gradle / Android build output
+.gradle/
+.kotlin/
+build/
+captures/
+*.apk
+*.aab
+*.idsig
+
+# Local configuration (SDK path, IDE)
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Secrets: signing keys and adapter registration ids must never be committed
+*.jks
+*.keystore
+keystore.properties
+.daikin_uuid
