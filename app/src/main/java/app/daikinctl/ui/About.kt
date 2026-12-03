@@ -108,9 +108,11 @@ fun AboutCard() {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { runCatching { uri.openUri(About.RELEASES) } }) { Text("Check for updates") }
+                OutlinedButton(onClick = { app.daikinctl.data.Updater.check(ctx, manual = true) }) { Text("Check for updates") }
                 OutlinedButton(onClick = { showPolicy = true }) { Text("Usage policy") }
             }
+            UpdateSettings()
+            UpdateBanner()
             TextButton(onClick = { showLicenses = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
                 Text("Open-source licenses")
             }

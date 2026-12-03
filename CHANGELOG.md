@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.2 — 2026-12-03
+
+- In-app updates: the app checks GitHub for a new version at most once a month when opened (or on demand from
+  Settings → About → Check for updates), then downloads, verifies and installs it with one tap. The monthly check
+  can be switched off.
+- Faster widget: commands go out 0.3 s sooner after the last tap, and the widget no longer re-reads room readings
+  after every command.
+- Timing logs for commands (`adb logcat -s AcWidget AcApp`).
+
 ## 1.0.1 — 2026-12-03
 
 - Open-source license notices for bundled libraries (About → Open-source licenses, THIRD_PARTY_NOTICES.md)

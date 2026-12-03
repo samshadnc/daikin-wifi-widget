@@ -80,6 +80,10 @@ fun App(vm: AcViewModel = viewModel()) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
     val owner = LocalLifecycleOwner.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+
+    // Look for a new version on GitHub, at most once a month (if enabled in Settings → About).
+    LaunchedEffect(Unit) { app.daikinctl.data.Updater.checkIfDue(ctx) }
 
     LaunchedEffect(s.error, s.message) {
         (s.error ?: s.message)?.let {

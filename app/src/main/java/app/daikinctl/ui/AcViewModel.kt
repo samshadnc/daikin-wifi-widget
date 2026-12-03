@@ -131,6 +131,7 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
         AcWidgetProvider.updateDevice(getApplication(), d.id)
         if (sendJob?.isActive == true) return
         sendJob = viewModelScope.launch {
+            val t0 = android.os.SystemClock.elapsedRealtime()
             var sent: Control? = null
             try {
                 while (true) {
@@ -139,6 +140,7 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
                     if (want != null && want != sent) {
                         DaikinClient.setControl(d, want)
                         sent = want
+                        android.util.Log.i("AcApp", "command sent: ${android.os.SystemClock.elapsedRealtime() - t0} ms after tap")
                         continue
                     }
                     val c = DaikinClient.control(d)
@@ -147,6 +149,7 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
                     store.cacheControl(d.id, c)
                     _state.update { it.copy(control = c, error = null) }
                     AcWidgetProvider.updateDevice(getApplication(), d.id)
+                    android.util.Log.i("AcApp", "confirmed: ${android.os.SystemClock.elapsedRealtime() - t0} ms after tap")
                     break
                 }
             } catch (e: Exception) {

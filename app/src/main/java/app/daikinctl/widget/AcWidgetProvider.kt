@@ -69,7 +69,7 @@ class AcWidgetProvider : AppWidgetProvider() {
         private val PRESET_BUTTONS = intArrayOf(R.id.w_p1, R.id.w_p2, R.id.w_p3)
 
         /** Wait this long after the last tap before sending, so a burst of taps becomes one command. */
-        private const val SETTLE_MS = 700L
+        private const val SETTLE_MS = 400L
         /** The adapter drops connections made right after a command; give it a moment before reading back. */
         private const val AFTER_SET_MS = 1_000L
         /** A worker "running" longer than this is stuck: it gets replaced instead of swallowing taps. */
@@ -147,21 +147,26 @@ class AcWidgetProvider : AppWidgetProvider() {
             val store = Store(context)
             var sent: Control? = null
             var status: String? = null
+            val t0 = SystemClock.elapsedRealtime()
+            fun ms() = SystemClock.elapsedRealtime() - t0
             try {
                 withTimeout(STALE_MS) {
                     while (true) {
                         delay(SETTLE_MS)
                         val want = synchronized(lock) { desired[device.id] }
                         if (want != null && want != sent) {
+                            val ts = ms()
                             DaikinClient.setControl(device, want)
                             sent = want
+                            android.util.Log.i("AcWidget", "command sent: ${ms()} ms after tap (request ${ms() - ts} ms)")
                             delay(AFTER_SET_MS)
                             continue // the user may have tapped again while we were sending
                         }
                         // Settled: read back the real state. After a command it is best-effort (one try).
                         val c = if (sent != null) runCatching { DaikinClient.control(device, attempts = 1) }.getOrNull()
                         else DaikinClient.control(device)
-                        val sens = runCatching { DaikinClient.sensors(device, attempts = 1) }.getOrNull()
+                        // A command doesn't change room readings, so only read sensors on a plain refresh.
+                        val sens = if (sent != null) null else runCatching { DaikinClient.sensors(device, attempts = 1) }.getOrNull()
                         val finished = synchronized(lock) {
                             val latest = desired[device.id]
                             if (latest != null && latest != sent) return@synchronized false // new tap: loop & send
@@ -174,7 +179,10 @@ class AcWidgetProvider : AppWidgetProvider() {
                             sens?.let { store.cacheSensors(device.id, it) }
                             true
                         }
-                        if (finished) break
+                        if (finished) {
+                            android.util.Log.i("AcWidget", "widget updated: ${ms()} ms after tap (read back ${if (c != null) "ok" else "failed"})")
+                            break
+                        }
                     }
                 }
             } catch (e: Exception) {

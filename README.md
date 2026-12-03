@@ -53,8 +53,8 @@ Get the latest APK from **[Releases](https://github.com/samshadnc/daikin-wifi-wi
 3. If Google Play Protect warns that the app is from an unknown developer, tap **More details → Install anyway**.
    This appears for any app not installed from the Play Store.
 
-New versions install over the old one and keep your settings. For automatic updates, add this repository's URL
-to [Obtainium](https://github.com/ImranR98/Obtainium).
+**Updates:** from version 1.0.2 the app checks for a new version about once a month and installs it with one tap
+(Settings → About → Check for updates to check now). Updates install over the old version and keep your settings.
 
 ## Setup
 
@@ -115,8 +115,12 @@ app/src/main/java/app/daikinctl/
 
 ## Privacy
 
-Everything stays on your phone and your local network. The app has no analytics, ads or cloud services and
-sends nothing to the developer or to Daikin.
+Your air conditioners, keys and settings stay on your phone and your local network. The app has no analytics,
+ads or accounts and sends nothing to the developer or to Daikin.
+
+The only internet request is the update check: at most once a month (or when you tap *Check for updates*) the app
+asks GitHub for the latest release, and downloads it if you choose to update. Nothing about you or your air
+conditioner is sent. You can switch the monthly check off in Settings → About.
 
 ## Developer
 

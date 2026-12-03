@@ -69,6 +69,7 @@ fun ControlScreen(s: UiState, vm: AcViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         BatteryBanner()
+        UpdateBanner()
         StatusCard(s, c, vm)
         Section("Mode") {
             AcMode.entries.forEach { m ->
