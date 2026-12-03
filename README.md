@@ -113,6 +113,7 @@ sends nothing to the developer or to Daikin.
 Copyright © 2026 Mohamed Samshad. **All rights reserved.** You may view the source and build it for your own
 personal, non-commercial, educational use. Any other use (redistribution, publishing modified versions,
 commercial use or making money from it in any way) requires prior written permission. See [LICENSE](LICENSE)
-and [USAGE_POLICY.md](USAGE_POLICY.md).
+and [USAGE_POLICY.md](USAGE_POLICY.md). Bundled open-source components and their licenses:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 "Daikin" is a trademark of Daikin Industries, Ltd., used here only to describe compatible hardware.

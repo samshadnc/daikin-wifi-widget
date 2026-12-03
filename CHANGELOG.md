@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 — 2026-12-03
+
+- Open-source license notices for bundled libraries (About → Open-source licenses, THIRD_PARTY_NOTICES.md)
+
 ## 1.0.0 — 2026-12-03
 
 First public version.
@@ -13,5 +17,5 @@ First public version.
 - Home-screen widget: power, temperature, fan, up to 3 presets; taps coalesced into one command
 - Widget taps run as a short foreground service, so they work when the phone restricts background network
 - Banner asking for "Unrestricted" battery usage when needed
-- About screen and usage policy
+- About screen with source-code and check-for-updates links, and usage policy
 - Command-line tool `tools/daikin.sh`

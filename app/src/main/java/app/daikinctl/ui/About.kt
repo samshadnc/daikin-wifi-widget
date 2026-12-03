@@ -74,6 +74,7 @@ fun AboutCard() {
     val ctx = LocalContext.current
     val uri = LocalUriHandler.current
     var showPolicy by remember { mutableStateOf(false) }
+    var showLicenses by remember { mutableStateOf(false) }
     val version = remember {
         runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "-"
     }
@@ -110,8 +111,13 @@ fun AboutCard() {
                 OutlinedButton(onClick = { runCatching { uri.openUri(About.RELEASES) } }) { Text("Check for updates") }
                 OutlinedButton(onClick = { showPolicy = true }) { Text("Usage policy") }
             }
+            TextButton(onClick = { showLicenses = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                Text("Open-source licenses")
+            }
         }
     }
+
+    if (showLicenses) LicensesDialog { showLicenses = false }
 
     if (showPolicy) {
         AlertDialog(
