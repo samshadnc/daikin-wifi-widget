@@ -29,9 +29,22 @@ using the local API of the Daikin **BRP072C** Wi-Fi adapter: no cloud account, n
 - The **KEY** printed on the adapter sticker (13 digits), used once to register the phone.
 - Android 8.0 or newer, on the same Wi-Fi network as the air conditioner.
 
+## Download
+
+Get the latest APK from **[Releases](https://github.com/samshadnc/daikin-wifi-widget/releases/latest)**
+(file `daikin-control-vX.Y.Z.apk`), on your phone:
+
+1. Tap the APK to download it, then open it.
+2. If asked, allow **Install unknown apps** for your browser or file app.
+3. If Google Play Protect warns that the app is from an unknown developer, tap **More details → Install anyway**.
+   This appears for any app not installed from the Play Store.
+
+New versions install over the old one and keep your settings. For automatic updates, add this repository's URL
+to [Obtainium](https://github.com/ImranR98/Obtainium).
+
 ## Setup
 
-1. Install the app (see [Building](#building)).
+1. Install the app (see [Download](#download), or [Building](#building) to build it yourself).
 2. Open it on your home Wi-Fi. It scans and lists the units it finds. Tap yours, enter the **KEY** and tap
    **Register & add**. The official Daikin app keeps working alongside it.
 3. Add the widget: long-press the home screen → Widgets → Daikin Control.
