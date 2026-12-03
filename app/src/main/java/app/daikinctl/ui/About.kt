@@ -35,6 +35,8 @@ object About {
     const val DEVELOPER = "Mohamed Samshad"
     const val EMAIL = "samshadnc@pm.me"
     const val WEBSITE = "samshadnc.com"
+    const val REPO = "https://github.com/samshadnc/daikin-wifi-widget"
+    const val RELEASES = "$REPO/releases/latest"
 
     val POLICY: List<Pair<String, String>> = listOf(
         "Purpose" to
@@ -94,11 +96,20 @@ fun AboutCard() {
                     Text(About.WEBSITE, color = link, textDecoration = TextDecoration.Underline)
                 }
             }
+            Row(Modifier.fillMaxWidth()) {
+                Text("Source code", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { runCatching { uri.openUri(About.REPO) } }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                    Text("GitHub", color = link, textDecoration = TextDecoration.Underline)
+                }
+            }
             Text(
                 "For personal and educational use only. Not affiliated with Daikin.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedButton(onClick = { showPolicy = true }) { Text("Usage policy") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { runCatching { uri.openUri(About.RELEASES) } }) { Text("Check for updates") }
+                OutlinedButton(onClick = { showPolicy = true }) { Text("Usage policy") }
+            }
         }
     }
 
