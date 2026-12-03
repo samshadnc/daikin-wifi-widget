@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4 — 2026-12-03
+
+- Update card shows the download size and the main points of what's new
+
 ## 1.0.3 — 2026-12-03
 
 - Update card: *What's new* opens the release notes of that version

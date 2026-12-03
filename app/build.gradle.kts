@@ -14,8 +14,8 @@ android {
         applicationId = "app.daikinctl"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
     }
 
     // Release signing key, kept OUTSIDE the repository. Point DAIKIN_KEYSTORE (or ~/.config/daikin-control/

@@ -70,9 +70,13 @@ fun UpdateBanner() {
             Text("Version ${release.version} is available", fontWeight = FontWeight.Bold)
             when (val s = st) {
                 is State.Available -> {
+                    highlights(release.notes).forEach {
+                        Text("•  $it", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    val size = if (release.size > 0) " Download: %.1f MB.".format(release.size / 1_048_576.0) else ""
                     Text(
-                        "You have ${Updater.currentVersion(ctx)}. Updating keeps your air conditioners, presets and widgets.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        "You have ${Updater.currentVersion(ctx)}.$size Updating keeps your air conditioners, presets and widgets.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { Updater.update(ctx, release) }) { Text("Update") }
@@ -141,3 +145,18 @@ fun UpdateSettings() {
     }
     status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
 }
+
+/** Up to three short bullet points from a release's notes (Markdown "- " lines, formatting removed). */
+internal fun highlights(notes: String): List<String> =
+    notes.lineSequence()
+        .map { it.trim() }
+        .filter { it.startsWith("- ") || it.startsWith("* ") }
+        .map { line ->
+            line.drop(2)
+                .replace(Regex("""\[([^\]]+)]\([^)]*\)"""), "$1") // [text](link) -> text
+                .replace("**", "").replace("`", "").replace("*", "").trim()
+        }
+        .filter { it.isNotEmpty() }
+        .map { if (it.length > 110) it.take(107).trimEnd() + "…" else it }
+        .take(3)
+        .toList()
