@@ -41,8 +41,11 @@ object Updater {
     private const val LATEST = "https://api.github.com/repos/samshadnc/daikin-wifi-widget/releases/latest"
     private const val INTERVAL_MS = 30L * 24 * 60 * 60 * 1000
     private const val USER_AGENT = "DaikinControl-Updater"
+    private const val RELEASES = "https://github.com/samshadnc/daikin-wifi-widget/releases/latest"
 
-    data class Release(val version: String, val notes: String, val apkUrl: String, val size: Long, val sha256: String?)
+    data class Release(
+        val version: String, val notes: String, val page: String, val apkUrl: String, val size: Long, val sha256: String?,
+    )
 
     sealed interface State {
         data object Idle : State
@@ -66,11 +69,15 @@ object Updater {
     fun autoCheckEnabled(ctx: Context) = prefs(ctx).getBoolean("auto", true)
     fun setAutoCheck(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("auto", on).apply()
 
+    /** Time of the last successful check (epoch ms), or 0 if never. */
+    fun lastChecked(ctx: Context) = prefs(ctx).getLong("last_check", 0)
+
     fun currentVersion(ctx: Context): String =
         runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "0"
 
     /** Called when the app opens: checks only if enabled and 30 days have passed since the last check. */
     fun checkIfDue(ctx: Context) {
+        cleanup(ctx)
         val p = prefs(ctx)
         if (!p.getBoolean("auto", true)) return
         if (System.currentTimeMillis() - p.getLong("last_check", 0) < INTERVAL_MS) return
@@ -96,6 +103,12 @@ object Updater {
                 _state.value = if (manual) State.Failed("Couldn't check for updates. Are you online?", null) else State.Idle
             }
         }
+    }
+
+    /** Deletes a downloaded update once it is installed (or no longer needed). */
+    private fun cleanup(ctx: Context) {
+        if (job?.isActive == true || _state.value !is State.Idle) return
+        File(ctx.cacheDir, "updates").listFiles()?.forEach { it.delete() }
     }
 
     fun dismiss() {
@@ -179,6 +192,7 @@ object Updater {
             Release(
                 version = j.getString("tag_name").removePrefix("v"),
                 notes = j.optString("body"),
+                page = j.optString("html_url").takeIf { it.startsWith("https://github.com/") } ?: RELEASES,
                 apkUrl = a.getString("browser_download_url"),
                 size = a.optLong("size"),
                 sha256 = a.optString("digest").takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")?.lowercase(),

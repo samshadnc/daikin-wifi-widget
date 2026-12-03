@@ -76,7 +76,7 @@ fun UpdateBanner() {
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { Updater.update(ctx, release) }) { Text("Update") }
-                        TextButton(onClick = { runCatching { uri.openUri(About.RELEASES) } }) { Text("What's new") }
+                        TextButton(onClick = { runCatching { uri.openUri(release.page) } }) { Text("What's new") }
                         TextButton(onClick = { Updater.dismiss() }) { Text("Later") }
                     }
                 }
@@ -135,7 +135,9 @@ fun UpdateSettings() {
         State.Checking -> "Checking…"
         State.UpToDate -> "You have the latest version."
         is State.Failed -> if (s.release == null) s.message else null
-        else -> null // an available update shows as UpdateBanner
+        else -> Updater.lastChecked(ctx).takeIf { it > 0 }?.let { // an available update shows as UpdateBanner
+            "Last checked " + java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(it))
+        }
     }
     status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
 }

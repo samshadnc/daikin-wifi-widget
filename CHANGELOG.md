@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3 — 2026-12-03
+
+- Update card: *What's new* opens the release notes of that version
+- Settings → About shows when updates were last checked
+- The downloaded update file is deleted after installing
+
 ## 1.0.2 — 2026-12-03
 
 - In-app updates: the app checks GitHub for a new version at most once a month when opened (or on demand from
