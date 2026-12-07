@@ -41,7 +41,12 @@ class Store(context: Context) {
         device(p.getString("widget_$widgetId", null)) ?: devices().firstOrNull()
 
     fun setWidgetDevice(widgetId: Int, deviceId: String) = p.edit().putString("widget_$widgetId", deviceId).apply()
-    fun removeWidget(widgetId: Int) = p.edit().remove("widget_$widgetId").remove("wpresets_$widgetId").apply()
+    fun removeWidget(widgetId: Int) =
+        p.edit().remove("widget_$widgetId").remove("wpresets_$widgetId").remove("wboost_$widgetId").apply()
+
+    /** Whether a widget shows the Boost button (in its preset row). */
+    fun widgetBoost(widgetId: Int) = p.getBoolean("wboost_$widgetId", true)
+    fun setWidgetBoost(widgetId: Int, on: Boolean) = p.edit().putBoolean("wboost_$widgetId", on).apply()
 
     /** Presets shown on a widget (max [WIDGET_PRESETS]); defaults to the first ones. Deleted presets drop out. */
     fun widgetPresets(widgetId: Int): List<Preset> {
@@ -71,6 +76,38 @@ class Store(context: Context) {
     fun savePresets(list: List<Preset>) = put("presets", list.map {
         JSONObject().put("name", it.name).put("mode", it.mode).put("temp", it.temp).put("fan", it.fan).put("dir", it.dir)
     })
+
+    // ---- boost: run one preset for a while, then switch to another
+    /** A running boost on an AC: [minutes] long, ending at [endAt] (epoch ms). */
+    data class Boost(val minutes: Int, val endAt: Long) {
+        val active get() = endAt > System.currentTimeMillis()
+    }
+
+    /** The running boost, if any. */
+    fun boost(deviceId: String): Boost? = boostRecord(deviceId)?.takeIf { it.active }
+
+    /** The stored boost even if its time is up (the end alarm uses this). */
+    fun boostRecord(deviceId: String): Boost? {
+        val parts = p.getString("boost_$deviceId", null)?.split(':') ?: return null
+        val m = parts.getOrNull(0)?.toIntOrNull() ?: return null
+        val e = parts.getOrNull(1)?.toLongOrNull() ?: return null
+        return Boost(m, e)
+    }
+
+    fun setBoost(deviceId: String, b: Boost?) =
+        p.edit().apply { if (b == null) remove("boost_$deviceId") else putString("boost_$deviceId", "${b.minutes}:${b.endAt}") }.apply()
+
+    var boostPresetName: String
+        get() = p.getString("boost_preset", null) ?: "Quick cool"
+        set(v) = p.edit().putString("boost_preset", v).apply()
+
+    var afterPresetName: String
+        get() = p.getString("after_preset", null) ?: "Sleep"
+        set(v) = p.edit().putString("after_preset", v).apply()
+
+    /** The preset a boost runs, and the one it switches to afterwards (built-in values if the preset was deleted). */
+    fun boostPreset() = presets().firstOrNull { it.name == boostPresetName } ?: Preset("Quick cool", 3, "22.0", "7", "0")
+    fun afterPreset() = presets().firstOrNull { it.name == afterPresetName } ?: Preset("Sleep", 3, "25.0", "B", "0")
 
     // ---- energy price per kWh (for cost estimates)
     var pricePerKwh: Float

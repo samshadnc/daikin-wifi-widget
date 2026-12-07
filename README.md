@@ -25,6 +25,7 @@ using the local API of the Daikin **BRP072C** Wi-Fi adapter: no cloud account, n
 **Home-screen widget**
 - Power, temperature −/+ (0.5° steps) and fan speed
 - Up to 3 preset buttons (shown when the widget is 3 rows tall), active preset highlighted
+- **Boost**: e.g. Quick cool for 10, 20 or 30 minutes, then automatically Sleep (works with the screen off)
 - Shows set temperature, mode and room temperature/humidity
 - Instant feedback; a burst of taps is sent as one command
 

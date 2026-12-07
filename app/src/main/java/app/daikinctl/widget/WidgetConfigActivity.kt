@@ -57,6 +57,9 @@ class WidgetConfigActivity : ComponentActivity() {
             DaikinTheme {
                 var device by remember { mutableStateOf(store.widgetDevice(widgetId)?.id) }
                 var chosen by remember { mutableStateOf(store.widgetPresets(widgetId).map { it.name }) }
+                var boostOn by remember { mutableStateOf(store.widgetBoost(widgetId)) }
+                var boostWith by remember { mutableStateOf(store.boostPresetName) }
+                var boostAfter by remember { mutableStateOf(store.afterPresetName) }
 
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
@@ -102,10 +105,50 @@ class WidgetConfigActivity : ComponentActivity() {
                             )
                         }
 
+                        Text(
+                            "Boost button",
+                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                        )
+                        Text(
+                            "Tap Boost to run a preset for 10 minutes; tap again for 20 or 30. When the time is up it " +
+                                "switches to the second preset. A 4th tap switches now; any other button cancels the timer.",
+                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                        ListItem(
+                            headlineContent = { Text("Show Boost button") },
+                            leadingContent = { Checkbox(boostOn, onCheckedChange = { boostOn = it }) },
+                            modifier = Modifier.clickable { boostOn = !boostOn },
+                        )
+                        if (boostOn && presets.isNotEmpty()) {
+                            Text("Boost with", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp))
+                            presets.forEach { p ->
+                                ListItem(
+                                    headlineContent = { Text(p.name) },
+                                    supportingContent = { Text(p.describe()) },
+                                    leadingContent = { RadioButton(boostWith == p.name, onClick = { boostWith = p.name }) },
+                                    modifier = Modifier.clickable { boostWith = p.name },
+                                )
+                            }
+                            Text("Then switch to", style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+                            presets.forEach { p ->
+                                ListItem(
+                                    headlineContent = { Text(p.name) },
+                                    supportingContent = { Text(p.describe()) },
+                                    leadingContent = { RadioButton(boostAfter == p.name, onClick = { boostAfter = p.name }) },
+                                    modifier = Modifier.clickable { boostAfter = p.name },
+                                )
+                            }
+                        }
+
                         Button(
                             onClick = {
                                 device?.let { store.setWidgetDevice(widgetId, it) }
                                 store.setWidgetPresets(widgetId, chosen)
+                                store.setWidgetBoost(widgetId, boostOn)
+                                store.boostPresetName = boostWith
+                                store.afterPresetName = boostAfter
                                 AcWidgetProvider.updateAll(this@WidgetConfigActivity)
                                 // Activity is in the foreground here, so it may start the service directly.
                                 startForegroundService(

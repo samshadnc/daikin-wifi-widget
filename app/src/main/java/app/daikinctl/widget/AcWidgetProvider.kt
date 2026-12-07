@@ -5,6 +5,7 @@
  */
 package app.daikinctl.widget
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -63,6 +64,13 @@ class AcWidgetProvider : AppWidgetProvider() {
         const val ACTION_REFRESH = "app.daikinctl.widget.REFRESH"
         const val ACTION_PRESET = "app.daikinctl.widget.PRESET"
         const val EXTRA_PRESET = "preset"
+        /** Boost button: boost preset for 10 → 20 → 30 min; a 4th tap switches to the "after" preset now. */
+        const val ACTION_BOOST = "app.daikinctl.widget.BOOST"
+        /** Fired by an alarm when a boost ends: switch to the "after" preset. */
+        const val ACTION_BOOST_END = "app.daikinctl.widget.BOOST_END"
+        const val EXTRA_DEVICE = "device"
+        const val EXTRA_END = "end"
+        val BOOST_MINUTES = listOf(10, 20, 30)
 
         /** Widget height (dp) from which the preset row is shown. */
         private const val PRESET_ROW_MIN_HEIGHT = 150f
@@ -91,8 +99,10 @@ class AcWidgetProvider : AppWidgetProvider() {
             val action = intent.action
             val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
             val store = Store(context)
-            val device = store.widgetDevice(widgetId)
+            val device = intent.getStringExtra(EXTRA_DEVICE)?.let(store::device) ?: store.widgetDevice(widgetId)
             if (action == null || device == null) return done()
+
+            if (action == ACTION_BOOST_END) return endBoost(context, store, device, intent.getLongExtra(EXTRA_END, 0), done)
 
             if (action == ACTION_REFRESH) {
                 updateDevice(context, device.id, status = "Refreshing…")
@@ -104,7 +114,9 @@ class AcWidgetProvider : AppWidgetProvider() {
             // single worker per AC that sends just the latest desired state, so taps never queue up as separate commands.
             val changed = synchronized(lock) {
                 val base = desired[device.id] ?: store.cachedControl(device.id) ?: return@synchronized false
+                if (action != ACTION_BOOST) cancelBoost(context, device.id) // any other control overrides a boost
                 val next = when (action) {
+                    ACTION_BOOST -> boostTap(context, store, device, base)
                     ACTION_POWER -> base.copy(power = !base.power)
                     ACTION_TEMP_UP -> base.stepTemp(+0.5)
                     ACTION_TEMP_DOWN -> base.stepTemp(-0.5)
@@ -204,6 +216,73 @@ class AcWidgetProvider : AppWidgetProvider() {
         }
 
 
+        /** Boost button tap: start or lengthen the boost (10 → 20 → 30 min), or end it now. Returns the new state. */
+        private fun boostTap(context: Context, store: Store, device: Device, base: Control): Control {
+            val cur = store.boost(device.id)
+            val nextMinutes = if (cur == null) BOOST_MINUTES.first() else BOOST_MINUTES.firstOrNull { it > cur.minutes }
+            if (nextMinutes == null) { // past the longest: finish now
+                cancelBoost(context, device.id)
+                return if (base.power) store.afterPreset().applyTo(base) else base
+            }
+            val now = System.currentTimeMillis()
+            val start = cur?.let { it.endAt - it.minutes * 60_000L } ?: now // a longer boost counts from the first tap
+            val b = Store.Boost(nextMinutes, maxOf(start + nextMinutes * 60_000L, now + 60_000L))
+            store.setBoost(device.id, b)
+            scheduleBoostEnd(context, device.id, b.endAt)
+            android.util.Log.i("AcWidget", "boost ${b.minutes} min, ends ${java.util.Date(b.endAt)}")
+            return store.boostPreset().applyTo(base)
+        }
+
+        /** Stops a running boost without changing the AC (the user took control). */
+        fun cancelBoost(context: Context, deviceId: String) {
+            val store = Store(context)
+            if (store.boostRecord(deviceId) == null) return
+            store.setBoost(deviceId, null)
+            context.getSystemService(AlarmManager::class.java).cancel(boostEndIntent(context, deviceId, 0))
+        }
+
+        private fun boostEndIntent(context: Context, deviceId: String, endAt: Long) = PendingIntent.getForegroundService(
+            context, "boost:$deviceId".hashCode(),
+            Intent(context, WidgetActionService::class.java).setAction(ACTION_BOOST_END)
+                .putExtra(EXTRA_DEVICE, deviceId).putExtra(EXTRA_END, endAt),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+        /** Exact alarm that also fires while the phone sleeps; it starts WidgetActionService, which has network access. */
+        private fun scheduleBoostEnd(context: Context, deviceId: String, endAt: Long) {
+            val am = context.getSystemService(AlarmManager::class.java)
+            val pi = boostEndIntent(context, deviceId, endAt)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endAt, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endAt, pi) // without exact alarms: may run late
+            }
+        }
+
+        /** Boost time is up: switch to the "after" preset, unless the AC was turned off meanwhile. */
+        private fun endBoost(context: Context, store: Store, device: Device, endAt: Long, done: () -> Unit) {
+            val b = store.boostRecord(device.id)
+            if (b == null || b.endAt != endAt) return done() // cancelled, or replaced by a longer boost with its own alarm
+            store.setBoost(device.id, null)
+            android.util.Log.i("AcWidget", "boost ended (${b.minutes} min): switching to ${store.afterPresetName}")
+            scope.launch {
+                // Read the real state first: the AC may have been switched off with the remote or another app.
+                val fresh = runCatching { DaikinClient.control(device) }.getOrNull() ?: store.cachedControl(device.id)
+                if (fresh == null || !fresh.power) {
+                    fresh?.let { store.cacheControl(device.id, it) }
+                    updateDevice(context, device.id)
+                    return@launch done()
+                }
+                synchronized(lock) {
+                    val next = store.afterPreset().applyTo(desired[device.id] ?: fresh)
+                    desired[device.id] = next
+                    store.cacheControl(device.id, next)
+                }
+                updateDevice(context, device.id, status = "Sending…")
+                kick(context, device, done)
+            }
+        }
+
         /** Re-render every widget showing [deviceId] from the cache. */
         fun updateDevice(context: Context, deviceId: String, status: String? = null) {
             val mgr = AppWidgetManager.getInstance(context)
@@ -263,7 +342,11 @@ class AcWidgetProvider : AppWidgetProvider() {
                 c.power -> "ON · ${c.acMode.label}"
                 else -> "OFF · ${c.acMode.label}"
             }
-            v.setTextViewText(R.id.w_status, status?.let { "$state · $it" } ?: state)
+            val boost = store.boost(device.id)
+            val boostNote = boost?.let {
+                "${store.afterPresetName} at ${android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(it.endAt))}"
+            }
+            v.setTextViewText(R.id.w_status, listOfNotNull(state, boostNote, status).joinToString(" · "))
             v.setTextViewText(
                 R.id.w_room,
                 listOfNotNull(s?.room?.let { "Room ${it}°" }, s?.humidity?.let { "$it%" }).joinToString(" · "),
@@ -285,7 +368,14 @@ class AcWidgetProvider : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.w_refresh, pi(ACTION_REFRESH, 5))
 
             val presets = if (showPresets) store.widgetPresets(widgetId) else emptyList()
-            v.setViewVisibility(R.id.w_presets, if (presets.isEmpty()) View.GONE else View.VISIBLE)
+            val showBoost = showPresets && store.widgetBoost(widgetId)
+            v.setViewVisibility(R.id.w_presets, if (presets.isEmpty() && !showBoost) View.GONE else View.VISIBLE)
+            v.setViewVisibility(R.id.w_boost, if (showBoost) View.VISIBLE else View.GONE)
+            if (showBoost) {
+                v.setTextViewText(R.id.w_boost, boost?.let { "Boost ${it.minutes}m" } ?: "Boost")
+                v.setInt(R.id.w_boost, "setBackgroundResource", if (boost != null) R.drawable.w_btn_on else R.drawable.w_btn)
+                v.setOnClickPendingIntent(R.id.w_boost, pi(ACTION_BOOST, 6))
+            }
             PRESET_BUTTONS.forEachIndexed { i, id ->
                 val p = presets.getOrNull(i)
                 if (p == null) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 — 2026-12-07
+
+- Widget **Boost** button: runs a preset (default *Quick cool*) for 10 minutes, tap again for 20 or 30, then switches
+  to another preset (default *Sleep*) by itself, also while the phone sleeps. A 4th tap switches now; any other
+  control cancels the timer. Set it up in the widget's settings.
+
 ## 1.0.4 — 2026-12-03
 
 - Update card shows the download size and the main points of what's new

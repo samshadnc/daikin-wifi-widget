@@ -126,6 +126,7 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
         val next = transform(cur)
         if (next == cur) return
         desired = next
+        AcWidgetProvider.cancelBoost(getApplication(), d.id) // a change in the app overrides a widget boost
         _state.update { it.copy(control = next, sending = true) }
         store.cacheControl(d.id, next)
         AcWidgetProvider.updateDevice(getApplication(), d.id)
